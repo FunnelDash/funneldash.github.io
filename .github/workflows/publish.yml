@@ -1,0 +1,39 @@
+name: Publish provider release
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: Fork repository holding the release
+        default: FunnelDash/terraform-provider-stytch
+      tag:
+        description: Release tag, e.g. v3.5.1-funneldash.1
+        required: true
+      namespace:
+        default: funneldash
+      type:
+        description: Provider type, e.g. stytch
+        default: stytch
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write registry documents and commit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ inputs.repo }}
+          TAG: ${{ inputs.tag }}
+          NAMESPACE: ${{ inputs.namespace }}
+          TYPE: ${{ inputs.type }}
+        run: |
+          python3 scripts/publish.py "$REPO" "$TAG" "$NAMESPACE" "$TYPE"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add v1
+          git commit -m "publish $NAMESPACE/$TYPE $TAG"
+          git push
